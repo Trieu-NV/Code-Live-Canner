@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự đoán Ung thư Gan (FastAPI)</title>
+    <!-- Thêm Tailwind CSS để làm đẹp giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CSS tùy chỉnh đơn giản */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        label {
+            @apply block text-sm font-medium text-gray-700 mb-1;
+        }
+        input, select {
+            @apply block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
+                   focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm;
+        }
+        #submit-button {
+            border: 1px solid #000;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #000;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            &:hover {
+                background-color: #fff;
+                color: #000;
+            }
+        }
+        button {
+            @apply w-full flex justify-center py-2 px-4 border border-transparent 
+                   rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 
+                   hover:bg-blue-700 focus:outline-none focus:ring-2 
+                   focus:ring-offset-2 focus:ring-blue-500;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto max-w-2xl p-6 my-10 bg-white rounded-lg shadow-xl">
+        <h1 class="text-2xl font-bold text-center text-gray-800 mb-6">
+            Nhập Dữ liệu Lâm sàng để Dự đoán
+        </h1>
+        
+        <!-- Form nhập liệu -->
+        <!-- Các trường (name) phải khớp với Pydantic model -->
+        <form id="predict-form" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Các trường dữ liệu -->
+                <div>
+                    <label for="age">Tuổi (Age):</label>
+                    <input type="number" id="age" name="age" value="55" required>
+                </div>
+                <div>
+                    <label for="gender">Giới tính (Gender):</label>
+                    <select id="gender" name="gender" required>
+                        <option value="Male">Nam (Male)</option>
+                        <option value="Female">Nữ (Female)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="bmi">BMI:</label>
+                    <input type="number" step="0.1" id="bmi" name="bmi" value="25.5" required>
+                </div>
+                <div>
+                    <label for="alcohol_consumption">Sử dụng rượu (Alcohol):</label>
+                    <select id="alcohol_consumption" name="alcohol_consumption" required>
+                        <option value="Occasional">Thỉnh thoảng (Occasional)</option>
+                        <option value="Never">Không bao giờ (Never)</option>
+                        <option value="Regular">Thường xuyên (Regular)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="smoking_status">Hút thuốc (Smoking):</label>
+                    <select id="smoking_status" name="smoking_status" required>
+                        <option value="Former">Đã từng (Former)</option>
+                        <option value="Never">Không bao giờ (Never)</option>
+                        <option value="Current">Hiện tại (Current)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="physical_activity_level">Hoạt động thể chất:</label>
+                    <select id="physical_activity_level" name="physical_activity_level" required>
+                        <option value="Moderate">Trung bình (Moderate)</option>
+                        <option value="Low">Thấp (Low)</option>
+                        <option value="High">Cao (High)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="liver_function_score">Điểm chức năng gan:</label>
+                    <input type="number" step="0.1" id="liver_function_score" name="liver_function_score" value="65.2" required>
+                </div>
+                <div>
+                    <label for="alpha_fetoprotein_level">Mức Alpha-Fetoprotein:</label>
+                    <input type="number" step="0.1" id="alpha_fetoprotein_level" name="alpha_fetoprotein_level" value="15.1" required>
+                </div>
+                
+                <!-- Các trường 0/1 (Yes/No) -->
+                <div class="grid grid-cols-2 gap-4 md:col-span-2">
+                    <div>
+                        <label for="hepatitis_b">Viêm gan B (Hepatitis B):</label>
+                        <select id="hepatitis_b" name="hepatitis_b" required>
+                            <option value="0">Không (0)</option>
+                            <option value="1">Có (1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="hepatitis_c">Viêm gan C (Hepatitis C):</label>
+                        <select id="hepatitis_c" name="hepatitis_c" required>
+                            <option value="1">Có (1)</option>
+                            <option value="0">Không (0)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cirrhosis_history">Tiền sử xơ gan (Cirrhosis):</label>
+                        <select id="cirrhosis_history" name="cirrhosis_history" required>
+                            <option value="1">Có (1)</option>
+                            <option value="0">Không (0)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="family_history_cancer">Tiền sử gia đình ung thư:</label>
+                        <select id="family_history_cancer" name="family_history_cancer" required>
+                            <option value="0">Không (0)</option>
+                            <option value="1">Có (1)</option>
+                        </select>
+                    </div>
+                </div>
+                 <div>
+                    <label for="diabetes">Tiểu đường (Diabetes):</label>
+                    <select id="diabetes" name="diabetes" required>
+                        <option value="1">Có (1)</option>
+                        <option value="0">Không (0)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Nút gửi -->
+            <button type="submit" id="submit-button">
+                Dự đoán (Predict)
+            </button>
+        </form>
+
+        <!-- Khu vực hiển thị kết quả -->
+        <div id="result-container" class="mt-6 p-4 rounded-md hidden">
+            <h2 class="text-lg font-bold mb-2">Kết quả Dự đoán:</h2>
+            <pre id="result-text" class="bg-gray-800 text-white p-4 rounded-md overflow-x-auto"></pre>
+        </div>
+    </div>
+
+    
+    <!-- JavaScript để xử lý Form và gọi API -->
+    <script>
+        const form = document.getElementById('predict-form');
+        const resultContainer = document.getElementById('result-container');
+        const resultText = document.getElementById('result-text');
+        const submitButton = document.getElementById('submit-button');
+
+        // URL của API FastAPI (Feature 2)
+        const API_URL = 'http://127.0.0.1:8000/predict';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Ngăn form gửi theo cách truyền thống
+
+            // Thay đổi nút để báo đang tải
+            submitButton.disabled = true;
+            submitButton.textContent = 'Đang xử lý...';
+            resultContainer.classList.add('hidden'); // Ẩn kết quả cũ
+
+            // 1. Thu thập dữ liệu từ form
+            const formData = new FormData(form);
+            const data = {};
+            
+            // Chuyển FormData thành object
+            // và chuyển đổi các giá trị số
+            formData.forEach((value, key) => {
+                // Danh sách các trường số (PHẢI KHỚP VỚI Pydantic model)
+                const numericFields = [
+                    'age', 'bmi', 'hepatitis_b', 'hepatitis_c', 'liver_function_score',
+                    'alpha_fetoprotein_level', 'cirrhosis_history', 'family_history_cancer', 'diabetes'
+                ];
+                
+                if (numericFields.includes(key)) {
+                    data[key] = parseFloat(value); // Chuyển sang số
+                } else {
+                    data[key] = value; // Giữ nguyên là chuỗi (string)
+                }
+            });
+
+            // 2. Gửi dữ liệu đến API (Feature 2)
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                // 3. Hiển thị kết quả
+                if (!response.ok) {
+                    // Nếu server trả về lỗi (400, 500...)
+                    // Hiển thị lỗi mà API trả về (ví dụ: "Dữ liệu đầu vào không hợp lệ: ...")
+                    throw new Error(result.detail || `Lỗi ${response.status}`);
+                }
+                
+                // Định dạng kết quả JSON để hiển thị
+                const predictionText = result.prediction === 1 
+                    ? "DỰ ĐOÁN: Bị bệnh (1)" 
+                    : "DỰ ĐOÁN: Không bệnh (0)";
+                
+                const probabilityText = `   - Xác suất Không bệnh (0): ${(result.probability_0 * 100).toFixed(2)}%\n` +
+                                        `   - Xác suất Bị bệnh (1): ${(result.probability_1 * 100).toFixed(2)}%`;
+                
+                resultText.textContent = `${predictionText}\n\n${probabilityText}`;
+                
+                // Hiển thị kết quả
+                resultContainer.classList.remove('hidden');
+                // Đặt màu nền dựa trên kết quả
+                if (result.prediction === 1) {
+                    resultContainer.className = 'mt-6 p-4 rounded-md bg-red-100 border border-red-400 text-red-700';
+                } else {
+                    resultContainer.className = 'mt-6 p-4 rounded-md bg-green-100 border border-green-400 text-green-700';
+                }
+
+            } catch (error) {
+                // Xử lý lỗi (lỗi mạng hoặc lỗi server)
+                resultText.textContent = `Lỗi: ${error.message}`;
+                resultContainer.className = 'mt-6 p-4 rounded-md bg-red-100 border border-red-400 text-red-700';
+                resultContainer.classList.remove('hidden');
+            } finally {
+                // Khôi phục lại nút
+                submitButton.disabled = false;
+                submitButton.textContent = 'Dự đoán (Predict)';
+            }
+        });
+    </script>
+</body>
+</html>
